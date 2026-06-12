@@ -45,8 +45,8 @@
       <div class="card-body">
         {{-- Header --}}
         <div class="d-flex justify-content-between align-items-start mb-2">
-          <div style="font-size:.88rem;font-weight:700;">{{ $k->judul }}</div>
-          @if($k->status === 'dijawab')
+          <div style="font-size:.88rem;font-weight:700;">{{ $k->subjek }}</div>
+          @if($k->status === 'dibalas')
             <span class="badge" style="background:#d1fae5;color:#065f46;flex-shrink:0;">Dijawab</span>
           @else
             <span class="badge" style="background:#fef9c3;color:#854d0e;flex-shrink:0;">Menunggu</span>

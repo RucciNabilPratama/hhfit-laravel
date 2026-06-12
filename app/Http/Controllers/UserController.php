@@ -8,14 +8,25 @@ use App\Models\Produk;
 use App\Models\Booking;
 use App\Models\Transaksi;
 use App\Models\Konsultasi;
+use App\Models\Progres;
+use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    // ── Home ──────────────────────────────────────────────
+    private function getMember()
+    {
+        $member = auth()->user()->member;
+        if (!$member) {
+            abort(403, 'Data member tidak ditemukan. Silakan hubungi admin.');
+        }
+        return $member;
+    }
+
+    // ── Home (PUBLIC) ──────────────────────────────────────
     public function index()
     {
-        $member       = auth()->user()->member;
+        $member       = auth()->check() ? auth()->user()->member : null;
         $total_member = Member::where('status', 'aktif')->count();
         $total_kelas  = Kelas::count();
         $kelas_list   = Kelas::withCount(['bookings as booked_count' => function($q) {
@@ -25,14 +36,14 @@ class UserController extends Controller
         return view('user.index', compact('member', 'total_member', 'total_kelas', 'kelas_list'));
     }
 
-    // ── Produk ────────────────────────────────────────────
+    // ── Produk (PUBLIC) ───────────────────────────────────
     public function produk()
     {
         $produks = Produk::where('status_produk', 'aktif')->orderBy('nama_produk')->get();
         return view('user.produk', compact('produks'));
     }
 
-    // ── Kelas ─────────────────────────────────────────────
+    // ── Kelas (PUBLIC) ────────────────────────────────────
     public function kelas()
     {
         $kelas_list = Kelas::withCount(['bookings as booked_count' => function($q) {
@@ -49,10 +60,9 @@ class UserController extends Controller
             'id_kelas' => 'required|exists:kelas,id_kelas',
         ]);
 
-        $member = auth()->user()->member;
+        $member = $this->getMember();
         $kelas  = Kelas::findOrFail($request->id_kelas);
 
-        // Cek apakah sudah booking kelas ini
         $sudahBooking = Booking::where('id_member', $member->id_member)
                                ->where('id_kelas', $request->id_kelas)
                                ->whereIn('status', ['booked'])
@@ -62,7 +72,6 @@ class UserController extends Controller
             return back()->with('error', 'Kamu sudah booking kelas ini!');
         }
 
-        // Cek kuota
         $booked = Booking::where('id_kelas', $request->id_kelas)
                          ->where('status', '!=', 'cancel')
                          ->count();
@@ -77,7 +86,23 @@ class UserController extends Controller
             'tanggal_booking' => now(),
             'status'          => 'booked',
             'absensi'         => 'belum',
+            'catatan'         => $request->catatan,
         ]);
+
+        // Notifikasi untuk user
+        Notifikasi::buatUntukUser(
+            auth()->id(),
+            'Booking Berhasil! 🎉',
+            'Booking kelas ' . $kelas->nama_kelas . ' pada ' . \Carbon\Carbon::parse($kelas->jadwal)->format('d M Y H:i') . ' berhasil. Bayar saat datang ya!',
+            'success'
+        );
+
+        // Notifikasi untuk admin
+        Notifikasi::buatUntukAdmin(
+            'Booking Baru',
+            auth()->user()->name . ' melakukan booking kelas ' . $kelas->nama_kelas . ' pada ' . \Carbon\Carbon::parse($kelas->jadwal)->format('d M Y H:i'),
+            'info'
+        );
 
         return back()->with('success', 'Booking berhasil! Datang tepat waktu ya 😊');
     }
@@ -142,33 +167,44 @@ class UserController extends Controller
             return redirect()->route('user.keranjang')->with('error', 'Keranjang kosong!');
         }
 
-        $member = auth()->user()->member;
+        $member = $this->getMember();
         $total  = array_sum(array_column($cart, 'subtotal'));
 
-        // Buat transaksi
         $transaksi = Transaksi::create([
-            'id_member'       => $member->id_member,
-            'kode_transaksi'  => 'TRX-' . strtoupper(uniqid()),
-            'total_harga'     => $total,
-            'status'          => 'pending',
-            'catatan'         => $request->catatan,
+            'id_member'      => $member->id_member,
+            'kode_transaksi' => 'TRX-' . strtoupper(uniqid()),
+            'total_harga'    => $total,
+            'status'         => 'pending',
+            'catatan'        => $request->catatan,
         ]);
 
-        // Buat detail transaksi
         foreach ($cart as $item) {
             $transaksi->details()->create([
-                'id_produk'   => $item['id_produk'],
-                'nama_produk' => $item['nama_produk'],
-                'harga_satuan'=> $item['harga'],
-                'qty'         => $item['qty'],
-                'subtotal'    => $item['subtotal'],
+                'id_produk'    => $item['id_produk'],
+                'nama_produk'  => $item['nama_produk'],
+                'harga_satuan' => $item['harga'],
+                'qty'          => $item['qty'],
+                'subtotal'     => $item['subtotal'],
             ]);
 
-            // Kurangi stok
             Produk::where('id', $item['id_produk'])->decrement('stok', $item['qty']);
         }
 
-        // Kosongkan keranjang
+        // Notifikasi untuk user
+        Notifikasi::buatUntukUser(
+            auth()->id(),
+            'Pesanan Berhasil Dibuat! 🛍️',
+            'Pesanan ' . $transaksi->kode_transaksi . ' senilai Rp ' . number_format($total, 0, ',', '.') . ' berhasil dibuat. Ambil & bayar langsung di toko ya!',
+            'success'
+        );
+
+        // Notifikasi untuk admin
+        Notifikasi::buatUntukAdmin(
+            'Pesanan Baru',
+            auth()->user()->name . ' membuat pesanan ' . $transaksi->kode_transaksi . ' senilai Rp ' . number_format($total, 0, ',', '.'),
+            'info'
+        );
+
         session()->forget('cart');
 
         return redirect()->route('user.riwayat')->with('success', 'Pesanan berhasil dibuat! Datang ke toko untuk mengambil & membayar.');
@@ -177,10 +213,10 @@ class UserController extends Controller
     // ── Konsultasi ────────────────────────────────────────
     public function konsultasi()
     {
-        $member       = auth()->user()->member;
-        $konsultasis  = Konsultasi::where('id_member', $member->id_member)
-                                  ->orderBy('created_at', 'desc')
-                                  ->get();
+        $member      = $this->getMember();
+        $konsultasis = Konsultasi::where('id_member', $member->id_member)
+                                 ->orderBy('created_at', 'desc')
+                                 ->get();
 
         return view('user.konsultasi', compact('konsultasis'));
     }
@@ -192,14 +228,21 @@ class UserController extends Controller
             'pesan' => 'required|string',
         ]);
 
-        $member = auth()->user()->member;
+        $member = $this->getMember();
 
         Konsultasi::create([
             'id_member' => $member->id_member,
-            'judul'     => $request->judul,
+            'subjek'    => $request->judul,
             'pesan'     => $request->pesan,
-            'status'    => 'menunggu',
+            'status'    => 'pending',
         ]);
+
+        // Notifikasi untuk admin
+        Notifikasi::buatUntukAdmin(
+            'Konsultasi Baru',
+            auth()->user()->name . ' mengirim konsultasi baru: ' . $request->judul,
+            'info'
+        );
 
         return back()->with('success', 'Konsultasi berhasil dikirim!');
     }
@@ -207,15 +250,15 @@ class UserController extends Controller
     // ── Riwayat ───────────────────────────────────────────
     public function riwayat()
     {
-        $member    = auth()->user()->member;
+        $member     = $this->getMember();
         $transaksis = Transaksi::with('details.produk')
                                ->where('id_member', $member->id_member)
                                ->orderBy('created_at', 'desc')
                                ->get();
-        $bookings  = Booking::with('kelas')
-                            ->where('id_member', $member->id_member)
-                            ->orderBy('tanggal_booking', 'desc')
-                            ->get();
+        $bookings   = Booking::with('kelas')
+                             ->where('id_member', $member->id_member)
+                             ->orderBy('tanggal_booking', 'desc')
+                             ->get();
 
         return view('user.riwayat', compact('transaksis', 'bookings'));
     }
@@ -223,7 +266,7 @@ class UserController extends Controller
     // ── Profil ────────────────────────────────────────────
     public function profil()
     {
-        $member = auth()->user()->member;
+        $member = $this->getMember();
         return view('user.profil', compact('member'));
     }
 
@@ -249,5 +292,51 @@ class UserController extends Controller
         ]);
 
         return back()->with('success', 'Profil berhasil diupdate!');
+    }
+
+    // ── Progres ───────────────────────────────────────────
+    public function progres()
+    {
+        $member  = $this->getMember();
+        $progres = Progres::where('id_member', $member->id_member)
+                          ->orderBy('tanggal', 'desc')
+                          ->get();
+
+        return view('user.progres', compact('progres'));
+    }
+
+    public function tambahProgres(Request $request)
+    {
+        $request->validate([
+            'tanggal'      => 'required|date',
+            'berat_badan'  => 'required|numeric|min:1|max:300',
+            'tinggi_badan' => 'required|numeric|min:50|max:250',
+            'catatan'      => 'nullable|string|max:500',
+        ]);
+
+        $member = $this->getMember();
+
+        Progres::create([
+            'id_member'    => $member->id_member,
+            'tanggal'      => $request->tanggal,
+            'berat_badan'  => $request->berat_badan,
+            'tinggi_badan' => $request->tinggi_badan,
+            'catatan'      => $request->catatan,
+            'created_at'   => now(),
+        ]);
+
+        return back()->with('success', 'Data progress berhasil ditambahkan!');
+    }
+
+    public function hapusProgres(Progres $progres)
+    {
+        $member = $this->getMember();
+
+        if ($progres->id_member !== $member->id_member) {
+            abort(403);
+        }
+
+        $progres->delete();
+        return back()->with('success', 'Data progress berhasil dihapus!');
     }
 }

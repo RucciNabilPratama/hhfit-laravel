@@ -29,8 +29,8 @@ class ProdukController extends Controller
 
         $data = $request->only('nama_produk', 'kategori_produk', 'deskripsi', 'harga', 'stok', 'status_produk');
 
-        if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('produk', 'public');
+        if ($request->hasFile('foto_produk')) {
+            $data['foto_produk'] = $request->file('foto_produk')->store('produk', 'public');
         }
 
         Produk::create($data);
@@ -46,13 +46,13 @@ class ProdukController extends Controller
             'harga'           => 'required|numeric|min:0',
             'stok'            => 'required|integer|min:0',
             'status_produk'   => 'required|in:aktif,nonaktif',
-            'foto_produk'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'foto_produk'     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $data = $request->only('nama_produk', 'kategori_produk', 'deskripsi', 'harga', 'stok', 'status_produk');
 
-        if ($request->hasFile('foto_produk')){
-            if ($produk->foto_produk){
+        if ($request->hasFile('foto_produk')) {
+            if ($produk->foto_produk) {
                 Storage::disk('public')->delete($produk->foto_produk);
             }
             $data['foto_produk'] = $request->file('foto_produk')->store('produk', 'public');
@@ -64,10 +64,23 @@ class ProdukController extends Controller
 
     public function destroy(Produk $produk)
     {
-        if ($produk->foto_produk){
-            Storage::disk('public')->delete($produk->foto);
+        // Hapus detail transaksi terkait dulu
+        $produk->details()->delete();
+
+        // Hapus foto dari storage
+        if ($produk->foto_produk) {
+            Storage::disk('public')->delete($produk->foto_produk);
         }
+
         $produk->delete();
         return back()->with('success', 'Produk berhasil dihapus!');
+    }
+
+    public function toggleStatus(Produk $produk)
+    {
+        $produk->update([
+            'status_produk' => $produk->status_produk === 'aktif' ? 'nonaktif' : 'aktif'
+        ]);
+        return back()->with('success', 'Status produk berhasil diubah!');
     }
 }

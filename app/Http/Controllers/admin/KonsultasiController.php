@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Konsultasi;
+use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 
 class KonsultasiController extends Controller
@@ -29,10 +30,19 @@ class KonsultasiController extends Controller
         ]);
 
         $konsultasi->update([
-            'balasan'    => $request->balasan,
-            'status'     => 'dijawab',
-            'updated_at' => now(),
+            'balasan' => $request->balasan,
+            'status'  => 'dibalas',
         ]);
+
+        // Notifikasi untuk user bahwa konsultasinya sudah dibalas
+        if ($konsultasi->member && $konsultasi->member->user) {
+            Notifikasi::buatUntukUser(
+                $konsultasi->member->user->id,
+                'Konsultasi Dibalas! 💬',
+                'Konsultasi kamu dengan subjek "' . $konsultasi->subjek . '" sudah dibalas oleh admin. Cek sekarang!',
+                'success'
+            );
+        }
 
         return back()->with('success', 'Balasan berhasil dikirim!');
     }

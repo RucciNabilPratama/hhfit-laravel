@@ -60,24 +60,29 @@
 </div>
 
 <div class="row g-4">
-  {{-- Pembayaran Menunggu --}}
+  {{-- Pesanan Menunggu --}}
   <div class="col-lg-5">
     <div class="card border-0" style="border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.08);">
       <div class="card-header bg-white border-0 pt-3 pb-0 px-4 d-flex justify-content-between">
         <h6 class="fw-bold mb-0">⏳ Menunggu Verifikasi</h6>
-        <a href="#" class="btn btn-sm" style="background:#fef3c7;color:#92400e;border-radius:8px;font-size:.75rem;">Lihat Semua</a>
+        <a href="{{ route('admin.transaksi.index') }}" class="btn btn-sm" style="background:#fef3c7;color:#92400e;border-radius:8px;font-size:.75rem;">Lihat Semua</a>
       </div>
       <div class="card-body px-4 pb-4">
         @forelse($pembayaranMenunggu as $p)
         <div class="d-flex align-items-center justify-content-between py-2" style="border-bottom:1px solid #f3f4f6;">
           <div>
-            <div style="font-size:.83rem;font-weight:600;">{{ $p->booking->member->user->name }}</div>
-            <div style="font-size:.73rem;color:#6b7280;">{{ $p->booking->kelas->nama_kelas }} · Rp {{ number_format($p->jumlah,0,',','.') }}</div>
+            <div style="font-size:.83rem;font-weight:600;">{{ $p->member->user->name }}</div>
+            <div style="font-size:.73rem;color:#6b7280;">
+              {{ $p->kode_transaksi }} · Rp {{ number_format($p->total_harga, 0, ',', '.') }}
+            </div>
           </div>
-          <a href="#" class="btn btn-sm" style="background:#fef3c7;color:#92400e;border-radius:7px;font-size:.72rem;">Verifikasi</a>
+          <a href="{{ route('admin.transaksi.show', $p->id_transaksi) }}"
+            class="btn btn-sm" style="background:#fef3c7;color:#92400e;border-radius:7px;font-size:.72rem;">
+            Detail
+          </a>
         </div>
         @empty
-        <div class="text-center py-3 text-muted" style="font-size:.83rem;">Tidak ada pembayaran menunggu</div>
+        <div class="text-center py-3 text-muted" style="font-size:.83rem;">Tidak ada pesanan menunggu</div>
         @endforelse
       </div>
     </div>
@@ -88,7 +93,7 @@
     <div class="card border-0" style="border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.08);">
       <div class="card-header bg-white border-0 pt-3 pb-0 px-4 d-flex justify-content-between">
         <h6 class="fw-bold mb-0">📋 Booking Terbaru</h6>
-        <a href="#" class="btn btn-sm" style="background:#e8f5ee;color:#1a7a4a;border-radius:8px;font-size:.75rem;">Lihat Semua</a>
+        <a href="{{ route('admin.booking.index') }}" class="btn btn-sm" style="background:#e8f5ee;color:#1a7a4a;border-radius:8px;font-size:.75rem;">Lihat Semua</a>
       </div>
       <div class="card-body px-4 pb-4">
         <div class="table-responsive">
@@ -104,14 +109,12 @@
             <tbody>
               @forelse($bookingTerbaru as $b)
               @php
-                $statusBayar = optional($b->pembayaran)->status ?? 'belum';
                 $map = [
-                  'diterima'            => ['#d1fae5','#065f46','✔ Diterima'],
-                  'menunggu_verifikasi' => ['#fef3c7','#92400e','⏳ Verifikasi'],
-                  'ditolak'             => ['#fee2e2','#991b1b','✘ Ditolak'],
-                  'belum'               => ['#f3f4f6','#6b7280','Belum Bayar'],
+                  'hadir'       => ['#d1fae5','#065f46','✔ Hadir'],
+                  'tidak_hadir' => ['#fee2e2','#991b1b','✘ Tidak Hadir'],
+                  'belum'       => ['#f3f4f6','#6b7280','Belum Bayar'],
                 ];
-                $s = $map[$statusBayar] ?? ['#f3f4f6','#9ca3af','—'];
+                $s = $map[$b->absensi] ?? ['#f3f4f6','#9ca3af','—'];
               @endphp
               <tr>
                 <td><strong>{{ $b->member->user->name }}</strong></td>

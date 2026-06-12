@@ -37,27 +37,36 @@
         <li class="nav-item"><a class="nav-link" href="#kontak">Kontak</a></li>
       </ul>
       <div class="d-flex gap-2 align-items-center">
-        <div class="dropdown">
-          <button class="btn btn-outline-gold dropdown-toggle" data-bs-toggle="dropdown">
-            <i class="bi bi-person-circle me-1"></i>{{ Auth::user()->name }}
-          </button>
-          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
-            <li><a class="dropdown-item" href="{{ route('user.kelas') }}"><i class="bi bi-calendar-check me-2 text-success"></i>Booking Kelas</a></li>
-            <li><a class="dropdown-item" href="{{ route('user.riwayat') }}"><i class="bi bi-clock-history me-2 text-success"></i>Riwayat</a></li>
-            <li><a class="dropdown-item" href="{{ route('user.produk') }}"><i class="bi bi-box-seam me-2 text-success"></i>Produk</a></li>
-            <li><a class="dropdown-item" href="{{ route('user.konsultasi') }}"><i class="bi bi-chat-dots me-2 text-success"></i>Konsultasi</a></li>
-            <li><a class="dropdown-item" href="{{ route('user.profil') }}"><i class="bi bi-person me-2 text-success"></i>Profil Saya</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li>
-              <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="dropdown-item text-danger">
-                  <i class="bi bi-box-arrow-right me-2"></i>Logout
-                </button>
-              </form>
-            </li>
-          </ul>
-        </div>
+        @auth
+          <div class="dropdown">
+            <button class="btn btn-outline-gold dropdown-toggle" data-bs-toggle="dropdown">
+              <i class="bi bi-person-circle me-1"></i>{{ Auth::user()->name }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+              <li><a class="dropdown-item" href="{{ route('user.kelas') }}"><i class="bi bi-calendar-check me-2 text-success"></i>Booking Kelas</a></li>
+              <li><a class="dropdown-item" href="{{ route('user.riwayat') }}"><i class="bi bi-clock-history me-2 text-success"></i>Riwayat</a></li>
+              <li><a class="dropdown-item" href="{{ route('user.produk') }}"><i class="bi bi-box-seam me-2 text-success"></i>Produk</a></li>
+              <li><a class="dropdown-item" href="{{ route('user.konsultasi') }}"><i class="bi bi-chat-dots me-2 text-success"></i>Konsultasi</a></li>
+              <li><a class="dropdown-item" href="{{ route('user.profil') }}"><i class="bi bi-person me-2 text-success"></i>Profil Saya</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="POST" action="{{ route('logout') }}">
+                  @csrf
+                  <button type="submit" class="dropdown-item text-danger">
+                    <i class="bi bi-box-arrow-right me-2"></i>Logout
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        @else
+          <a href="{{ route('login') }}" class="btn btn-outline-gold px-3">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+          </a>
+          <a href="{{ route('register') }}" class="btn btn-gold px-3">
+            <i class="bi bi-person-plus me-1"></i>Daftar
+          </a>
+        @endauth
       </div>
     </div>
   </div>
@@ -169,16 +178,86 @@
               @if($penuh)
                 <button class="btn-gold-sm w-100" disabled>Kelas Penuh</button>
               @else
-                <form action="{{ route('user.booking') }}" method="POST">
-                  @csrf
-                  <input type="hidden" name="id_kelas" value="{{ $k->id_kelas }}">
-                  <button type="submit" class="btn-gold-sm w-100">
+                @auth
+                  <!-- PERBAIKAN: Mengubah form langsung menjadi pemicu modal konfirmasi -->
+                  <button type="button" class="btn-gold-sm w-100 text-center" 
+                          data-bs-toggle="modal" 
+                          data-bs-target="#modalBookingIndex{{ $k->id_kelas }}">
                     <i class="bi bi-calendar-plus me-1"></i>Booking Sekarang
                   </button>
-                </form>
+                @else
+                  <a href="{{ route('login') }}" class="btn-gold-sm w-100 text-center text-decoration-none d-block">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Login untuk Booking
+                  </a>
+                @endauth
               @endif
             </div>
           </div>
+
+          <!-- MODAL FORM BOOKING (Ditempatkan di dalam loop agar id_kelas sesuai) -->
+          @auth
+          <div class="modal fade" id="modalBookingIndex{{ $k->id_kelas }}" tabindex="-1" aria-hidden="true" style="color: #333 !important;">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content" style="border-radius:16px; background: #ffffff;">
+                <div class="modal-header border-0 pb-0">
+                  <h6 class="modal-title fw-bold text-dark">Konfirmasi Booking Kelas</h6>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{ route('user.booking') }}" method="POST">
+                  @csrf
+                  <input type="hidden" name="id_kelas" value="{{ $k->id_kelas }}">
+                  <div class="modal-body text-start">
+
+                    {{-- Detail Kelas --}}
+                    <div class="p-3 mb-3" style="background:#f9fafb; border-radius:12px; border: 1px solid #f3f4f6;">
+                      <div class="d-flex align-items-center gap-3 mb-2">
+                        <div style="font-size:2rem; color:{{ $color }}; line-height:1;">
+                          <i class="bi {{ $icon }}"></i>
+                        </div>
+                        <div>
+                          <div class="text-dark" style="font-weight:700; font-size:.95rem;">{{ $k->nama_kelas }}</div>
+                          <div style="font-size:.78rem; color:#6b7280;">{{ $k->deskripsi ?: 'Kelas fitness profesional.' }}</div>
+                        </div>
+                      </div>
+                      <hr style="margin:.5rem 0; border-color:#e5e7eb;">
+                      <div style="font-size:.82rem; color:#4b5563;">
+                        <div class="mb-1"><i class="bi bi-calendar3 me-2 text-success"></i>{{ \Carbon\Carbon::parse($k->jadwal)->translatedFormat('D, d M Y H:i') }}</div>
+                        <div class="mb-1"><i class="bi bi-people me-2 text-success"></i>Kuota: {{ $k->kuota }} orang &nbsp;|&nbsp; Sisa: <strong style="color:{{ $sisa <= 5 ? '#dc2626' : '#065f46' }};">{{ $sisa }} tempat</strong></div>
+                        <div><i class="bi bi-tag me-2 text-success"></i>Harga: <strong style="color:#27AE60;">Rp {{ number_format($k->harga, 0, ',', '.') }}/sesi</strong></div>
+                      </div>
+                    </div>
+
+                    {{-- Info Pembayaran --}}
+                    <div class="p-3 mb-3" style="background:#fffbeb; border-radius:10px; border:1px solid #fde68a;">
+                      <div style="font-size:.82rem; color:#92400e;">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Pembayaran dilakukan <strong>langsung di tempat</strong> saat kamu datang ke gym.
+                      </div>
+                    </div>
+
+                    {{-- Catatan Opsional --}}
+                    <div class="mb-2">
+                      <label class="form-label fw-semibold text-dark" style="font-size:.85rem;">
+                        Catatan <span style="color:#9ca3af; font-weight:400;">(opsional)</span>
+                      </label>
+                      <textarea name="catatan" class="form-control" rows="2"
+                        style="border-radius:8px; font-size:.85rem; background: #ffffff; color: #333;"
+                        placeholder="Contoh: saya pemula, ada cedera lutut, dll."></textarea>
+                    </div>
+
+                  </div>
+                  <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sm text-white px-4" style="background:#27AE60; border-radius:8px; border:none;">
+                      <i class="bi bi-calendar-check me-1"></i>Konfirmasi Booking
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          @endauth
+
         @endforeach
       </div>
     @endif

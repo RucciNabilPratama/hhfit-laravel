@@ -10,8 +10,12 @@ class IsUser
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth()->check() || auth()->user()->isAdmin()) {
-            abort(403, 'Akses ditolak.');
+        if (!auth()->check()) {
+            return redirect()->route('login');
+        }
+
+        if (auth()->user()->isAdmin()) {
+            abort(403, 'Akses ditolak. Halaman ini khusus member.');
         }
 
         return $next($request);

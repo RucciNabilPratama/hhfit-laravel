@@ -19,4 +19,9 @@ class Produk extends Model
         'status_produk',
         'foto_produk',
     ];
+
+    public function details()
+    {
+        return $this->hasMany(DetailTransaksi::class, 'id_produk', 'id');
+    }
 }

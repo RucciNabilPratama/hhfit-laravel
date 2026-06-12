@@ -19,8 +19,8 @@
         <label class="form-label" style="font-size:.8rem;font-weight:500;">Filter Status</label>
         <select name="status" class="form-select form-select-sm">
           <option value="">Semua</option>
-          <option value="menunggu" {{ request('status') === 'menunggu' ? 'selected' : '' }}>Menunggu</option>
-          <option value="dijawab"  {{ request('status') === 'dijawab'  ? 'selected' : '' }}>Dijawab</option>
+          <option value="pending"  {{ request('status') === 'pending'  ? 'selected' : '' }}>Menunggu</option>
+          <option value="dibalas"  {{ request('status') === 'dibalas'  ? 'selected' : '' }}>Dibalas</option>
         </select>
       </div>
       <div class="col-md-2">
@@ -52,16 +52,16 @@
             <div style="font-size:.75rem;color:#6b7280;">{{ \Carbon\Carbon::parse($k->created_at)->format('d M Y, H:i') }}</div>
           </div>
         </div>
-        @if($k->status === 'dijawab')
-          <span class="badge" style="background:#d1fae5;color:#065f46;">Dijawab</span>
+        @if($k->status === 'dibalas')
+          <span class="badge" style="background:#d1fae5;color:#065f46;">Dibalas</span>
         @else
           <span class="badge" style="background:#fef9c3;color:#854d0e;">Menunggu</span>
         @endif
       </div>
 
-      {{-- Judul & Pesan --}}
+      {{-- Subjek & Pesan --}}
       <div class="mb-3">
-        <div style="font-size:.9rem;font-weight:600;">{{ $k->judul }}</div>
+        <div style="font-size:.9rem;font-weight:600;">{{ $k->subjek }}</div>
         <div style="font-size:.83rem;color:#4b5563;margin-top:4px;">{{ $k->pesan }}</div>
       </div>
 

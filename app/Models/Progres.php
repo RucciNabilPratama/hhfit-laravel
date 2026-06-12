@@ -6,12 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class Progres extends Model
 {
-    protected $table = 'progres';
+    protected $table      = 'progres';
     protected $primaryKey = 'id_progres';
-    public $timestamps = false;
+    public    $timestamps = false;
 
     protected $fillable = [
-        'id_member', 'tanggal', 'berat_badan', 'tinggi_badan', 'catatan'
+        'id_member',
+        'tanggal',
+        'berat_badan',
+        'tinggi_badan',
+        'catatan',
+        'created_at',
     ];
 
     public function member()

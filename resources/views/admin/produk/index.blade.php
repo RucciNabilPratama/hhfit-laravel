@@ -66,15 +66,35 @@
               @endif
             </td>
             <td>
+              {{-- Tombol Edit --}}
               <button class="btn btn-sm me-1" style="background:#eff6ff;color:#2563eb;border-radius:8px;"
                 data-bs-toggle="modal" data-bs-target="#modalEdit{{ $p->id }}">
                 <i class="bi bi-pencil"></i>
               </button>
+
+              {{-- Tombol Toggle Aktif/Nonaktif --}}
+              <form action="{{ route('admin.produk.toggle', $p->id) }}" method="POST" class="d-inline">
+                @csrf
+                @method('PATCH')
+                @if($p->status_produk === 'aktif')
+                  <button type="submit" class="btn btn-sm me-1" title="Nonaktifkan"
+                    style="background:#fef9c3;color:#854d0e;border-radius:8px;">
+                    <i class="bi bi-toggle-on"></i>
+                  </button>
+                @else
+                  <button type="submit" class="btn btn-sm me-1" title="Aktifkan"
+                    style="background:#d1fae5;color:#065f46;border-radius:8px;">
+                    <i class="bi bi-toggle-off"></i>
+                  </button>
+                @endif
+              </form>
+
+              {{-- Tombol Hapus Permanen --}}
               <form action="{{ route('admin.produk.destroy', $p->id) }}" method="POST" class="d-inline"
-                onsubmit="return confirm('Yakin hapus produk ini?')">
+                onsubmit="return confirm('Yakin hapus permanen produk ini? Data transaksi terkait juga akan terhapus!')">
                 @csrf
                 @method('DELETE')
-                <button class="btn btn-sm" style="background:#fef2f2;color:#dc2626;border-radius:8px;">
+                <button class="btn btn-sm" style="background:#fef2f2;color:#dc2626;border-radius:8px;" title="Hapus Permanen">
                   <i class="bi bi-trash"></i>
                 </button>
               </form>
@@ -125,7 +145,7 @@
                         <label class="form-label" style="font-size:.85rem;font-weight:500;">Foto Produk</label>
                         @if($p->foto_produk)
                           <div class="mb-2">
-                          <img src="{{ asset('storage/' . $p->foto_produk) }}" style="height:80px;border-radius:8px;">
+                            <img src="{{ asset('storage/' . $p->foto_produk) }}" style="height:80px;border-radius:8px;">
                           </div>
                         @endif
                         <input type="file" name="foto_produk" class="form-control" accept="image/*">

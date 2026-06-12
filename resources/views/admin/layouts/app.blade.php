@@ -56,19 +56,19 @@
       </a>
     </div>
     <div class="nav-item">
-    <a href="{{ route('admin.member.index') }}" class="{{ request()->routeIs('admin.member*') ? 'active' : '' }}">
+      <a href="{{ route('admin.member.index') }}" class="{{ request()->routeIs('admin.member*') ? 'active' : '' }}">
         <i class="bi bi-people"></i>Member
       </a>
     </div>
 
     <div class="nav-section">Kelas & Booking</div>
     <div class="nav-item">
-    <a href="{{ route('admin.kelas.index') }}" class="{{ request()->routeIs('admin.kelas*') ? 'active' : '' }}">
+      <a href="{{ route('admin.kelas.index') }}" class="{{ request()->routeIs('admin.kelas*') ? 'active' : '' }}">
         <i class="bi bi-collection"></i>Kelas
       </a>
     </div>
     <div class="nav-item">
-    <a href="{{ route('admin.booking.index') }}" class="{{ request()->routeIs('admin.booking*') ? 'active' : '' }}">
+      <a href="{{ route('admin.booking.index') }}" class="{{ request()->routeIs('admin.booking*') ? 'active' : '' }}">
         <i class="bi bi-calendar-check"></i>Booking & Absensi
       </a>
     </div>
@@ -83,19 +83,26 @@
 
     <div class="nav-section">Produk Herbalife</div>
     <div class="nav-item">
-    <a href="{{ route('admin.produk.index') }}" class="{{ request()->routeIs('admin.produk*') ? 'active' : '' }}">
+      <a href="{{ route('admin.produk.index') }}" class="{{ request()->routeIs('admin.produk*') ? 'active' : '' }}">
         <i class="bi bi-box-seam"></i>Produk
       </a>
     </div>
     <div class="nav-item">
-    <a href="{{ route('admin.transaksi.index') }}" class="{{ request()->routeIs('admin.transaksi*') ? 'active' : '' }}">
+      <a href="{{ route('admin.transaksi.index') }}" class="{{ request()->routeIs('admin.transaksi*') ? 'active' : '' }}">
         <i class="bi bi-cart-check"></i>Transaksi Produk
+      </a>
+    </div>
+
+    <div class="nav-section">Laporan</div>
+    <div class="nav-item">
+      <a href="{{ route('admin.laporan.index') }}" class="{{ request()->routeIs('admin.laporan*') ? 'active' : '' }}">
+        <i class="bi bi-bar-chart-line"></i>Laporan Keuangan
       </a>
     </div>
 
     <div class="nav-section">Lainnya</div>
     <div class="nav-item">
-    <a href="{{ route('admin.konsultasi.index') }}" class="{{ request()->routeIs('admin.konsultasi*') ? 'active' : '' }}">
+      <a href="{{ route('admin.konsultasi.index') }}" class="{{ request()->routeIs('admin.konsultasi*') ? 'active' : '' }}">
         <i class="bi bi-chat-dots"></i>Konsultasi
         @if(($badgeKonsul ?? 0) > 0)
           <span class="nav-badge">{{ $badgeKonsul }}</span>
